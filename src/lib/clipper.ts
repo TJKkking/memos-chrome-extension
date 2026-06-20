@@ -7,7 +7,6 @@ export interface ClipResult {
   data: ClipData;
   pageTitle: string;
   pageUrl: string;
-  tabId?: number;
 }
 
 /**
@@ -20,8 +19,8 @@ export interface ClipResult {
  *   4. Custom rules — code block language detection, <mark> highlight
  *   5. Post-processing — normalize whitespace, clean artifacts
  */
-export async function clipActiveTab(tabId?: number): Promise<ClipResult> {
-  const tab = await getClipTargetTab(tabId);
+export async function clipActiveTab(): Promise<ClipResult> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new ClipError("errNoTab");
 
   const results = await chrome.scripting.executeScript({
@@ -49,39 +48,7 @@ export async function clipActiveTab(tabId?: number): Promise<ClipResult> {
     },
     pageTitle: tab.title || "",
     pageUrl: tab.url || "",
-    tabId: tab.id,
   };
-}
-
-async function getClipTargetTab(tabId?: number): Promise<chrome.tabs.Tab | undefined> {
-  if (tabId) {
-    try {
-      return await chrome.tabs.get(tabId);
-    } catch {
-      // The saved tab may have been closed; fall back to the active page below.
-    }
-  }
-
-  const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (currentTab?.id && !isExtensionPage(currentTab.url)) {
-    return currentTab;
-  }
-
-  try {
-    const normalWindow = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
-    if (normalWindow.id) {
-      const [normalTab] = await chrome.tabs.query({ active: true, windowId: normalWindow.id });
-      return normalTab;
-    }
-  } catch {
-    // Ignore and let the caller surface errNoTab.
-  }
-
-  return currentTab;
-}
-
-function isExtensionPage(url?: string): boolean {
-  return Boolean(url && url.startsWith(chrome.runtime.getURL("")));
 }
 
 export class ClipError extends Error {

@@ -1,7 +1,4 @@
 const MENU_ID = "memos-clip-selection";
-const CLIPPER_WINDOW_ID_KEY = "memosClipperWindowId";
-const POPUP_WIDTH = 420;
-const POPUP_HEIGHT = 560;
 
 async function getMenuTitle() {
   try {
@@ -41,57 +38,6 @@ chrome.storage.onChanged.addListener(async (changes, areaName) => {
   const title = await getMenuTitle();
   chrome.contextMenus.update(MENU_ID, { title });
 });
-
-chrome.action.onClicked.addListener(async (tab) => {
-  await openClipperWindow(tab);
-});
-
-chrome.windows.onRemoved.addListener(async (windowId) => {
-  const result = await chrome.storage.session.get(CLIPPER_WINDOW_ID_KEY);
-  if (result[CLIPPER_WINDOW_ID_KEY] === windowId) {
-    await chrome.storage.session.remove(CLIPPER_WINDOW_ID_KEY);
-  }
-});
-
-async function openClipperWindow(tab) {
-  if (tab) {
-    await chrome.storage.session.set({
-      pendingPage: {
-        title: tab.title || "",
-        url: tab.url || "",
-        tabId: tab.id,
-      },
-    });
-  }
-
-  if (await focusClipperWindow()) return;
-
-  const win = await chrome.windows.create({
-    url: chrome.runtime.getURL("popup.html"),
-    type: "popup",
-    width: POPUP_WIDTH,
-    height: POPUP_HEIGHT,
-    focused: true,
-  });
-
-  if (win.id) {
-    await chrome.storage.session.set({ [CLIPPER_WINDOW_ID_KEY]: win.id });
-  }
-}
-
-async function focusClipperWindow() {
-  const result = await chrome.storage.session.get(CLIPPER_WINDOW_ID_KEY);
-  const windowId = result[CLIPPER_WINDOW_ID_KEY];
-  if (!windowId) return false;
-
-  try {
-    await chrome.windows.update(windowId, { focused: true });
-    return true;
-  } catch (_) {
-    await chrome.storage.session.remove(CLIPPER_WINDOW_ID_KEY);
-    return false;
-  }
-}
 
 function getSelectionText() {
   try {
@@ -141,9 +87,17 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       text: selectionText,
       url: info.pageUrl || tab.url || "",
       title: tab.title || "",
-      tabId: tab.id,
     },
   });
 
-  await openClipperWindow(tab);
+  try {
+    await chrome.action.openPopup();
+  } catch (_) {
+    chrome.windows.create({
+      url: chrome.runtime.getURL("popup.html"),
+      type: "popup",
+      width: 420,
+      height: 520,
+    });
+  }
 });
