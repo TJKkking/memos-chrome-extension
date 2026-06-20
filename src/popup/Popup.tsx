@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadConfig } from "@/lib/storage";
+import { clearPopupDraft, loadConfig, loadPopupDraft, savePopupDraft } from "@/lib/storage";
 import { createMemo, getContentLengthLimit, uploadAttachment } from "@/lib/api";
 import { formatMemoContent } from "@/lib/formatter";
 import { clipActiveTab, ClipError } from "@/lib/clipper";
 import { t, useI18n } from "@/lib/i18n";
 import { MemoList, type MemoListHandle } from "./MemoList";
-import type { ClipData, ExtensionConfig, PendingClip, UploadedAttachment } from "@/lib/types";
+import type { ClipData, ExtensionConfig, PageInfo, PendingClip, PendingPage, UploadedAttachment } from "@/lib/types";
 
 type SaveStatus = "idle" | "saving" | "success" | "error" | "truncated";
 
@@ -22,45 +22,149 @@ export function Popup() {
   const [saveError, setSaveError] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [pageUrl, setPageUrl] = useState("");
+  const [tabId, setTabId] = useState<number | undefined>();
   const [selectionText, setSelectionText] = useState("");
   const [attachments, setAttachments] = useState<UploadedAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const memoListRef = useRef<MemoListHandle>(null);
+  const draftReadyRef = useRef(false);
+
+  const resetSaveStatus = useCallback(() => {
+    setSaveStatus((status) => {
+      if (status === "idle" || status === "saving") return status;
+      return "idle";
+    });
+    setSaveError("");
+  }, []);
+
+  const applyPageInfo = useCallback((page?: PageInfo | null) => {
+    if (!page) return;
+    resetSaveStatus();
+    setPageTitle(page.title || "");
+    setPageUrl(page.url || "");
+    setTabId(page.tabId);
+  }, [resetSaveStatus]);
+
+  const applyPendingClip = useCallback((clip?: PendingClip | null) => {
+    if (clip?.type !== "selection" || !clip.text) return;
+    resetSaveStatus();
+    setSelectionText(clip.text);
+    setPageUrl(clip.url || "");
+    setPageTitle(clip.title || "");
+    setTabId(clip.tabId);
+  }, [resetSaveStatus]);
 
   useEffect(() => {
-    loadConfig().then((cfg) => {
+    let cancelled = false;
+
+    async function initialize() {
+      const [cfg, draft, activePage, session] = await Promise.all([
+        loadConfig(),
+        loadPopupDraft(),
+        getActivePageInfo(),
+        chrome.storage.session.get(["pendingClip", "pendingPage"]),
+      ]);
+
+      if (cancelled) return;
+
       setConfig(cfg);
-      setTags(cfg.defaultTags);
-    });
+      setThought(draft?.thought ?? "");
+      setTags(draft?.tags ?? cfg.defaultTags);
+      setIncludeContent(draft?.includeContent ?? false);
+      setSelectionText(draft?.selectionText ?? "");
+      setPageTitle(draft?.pageTitle || activePage.title || "");
+      setPageUrl(draft?.pageUrl || activePage.url || "");
+      setTabId(draft?.tabId ?? activePage.tabId);
+      setAttachments(draft?.attachments ?? []);
 
-    chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-      if (tab) {
-        setPageTitle(tab.title || "");
-        setPageUrl(tab.url || "");
-      }
-    });
+      applyPageInfo(session.pendingPage as PendingPage | undefined);
+      applyPendingClip(session.pendingClip as PendingClip | undefined);
+      await chrome.storage.session.remove(["pendingClip", "pendingPage"]);
 
-    chrome.storage.session.get("pendingClip").then((result) => {
-      const clip = result.pendingClip as PendingClip | undefined;
-      if (clip?.type === "selection" && clip.text) {
-        setSelectionText(clip.text);
-        setPageUrl(clip.url || "");
-        setPageTitle(clip.title || "");
-        chrome.storage.session.remove("pendingClip");
-      }
-    });
+      draftReadyRef.current = true;
+      setTimeout(() => textareaRef.current?.focus(), 50);
+    }
 
-    setTimeout(() => textareaRef.current?.focus(), 50);
-  }, []);
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyPageInfo, applyPendingClip]);
+
+  useEffect(() => {
+    const handleStorageChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ) => {
+      if (areaName !== "session") return;
+
+      const pendingPage = changes.pendingPage?.newValue as PendingPage | undefined;
+      const pendingClip = changes.pendingClip?.newValue as PendingClip | undefined;
+      if (!pendingPage && !pendingClip) return;
+
+      applyPageInfo(pendingPage);
+      applyPendingClip(pendingClip);
+      chrome.storage.session.remove(["pendingClip", "pendingPage"]);
+    };
+
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    return () => chrome.storage.onChanged.removeListener(handleStorageChange);
+  }, [applyPageInfo, applyPendingClip]);
+
+  useEffect(() => {
+    if (!draftReadyRef.current) return;
+    if (saveStatus === "saving" || saveStatus === "success" || saveStatus === "truncated") return;
+
+    const defaultTags = config?.defaultTags ?? "";
+    const hasDraft =
+      Boolean(thought.trim()) ||
+      Boolean(selectionText.trim()) ||
+      includeContent ||
+      attachments.length > 0 ||
+      tags !== defaultTags;
+
+    const timer = window.setTimeout(() => {
+      const task = hasDraft
+        ? savePopupDraft({
+            thought,
+            tags,
+            includeContent,
+            selectionText,
+            pageTitle,
+            pageUrl,
+            tabId,
+            attachments,
+          })
+        : clearPopupDraft();
+      task.catch(() => {
+        // Draft persistence is best-effort and should not block memo creation.
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    attachments,
+    config?.defaultTags,
+    includeContent,
+    pageTitle,
+    pageUrl,
+    saveStatus,
+    selectionText,
+    tabId,
+    tags,
+    thought,
+  ]);
 
   const extractContent = useCallback(async () => {
     setExtracting(true);
     setExtractError("");
     try {
-      const result = await clipActiveTab();
+      const result = await clipActiveTab(tabId);
       setClipData(result.data);
+      setTabId(result.tabId);
       if (!pageUrl) setPageUrl(result.pageUrl);
       if (!pageTitle) setPageTitle(result.pageTitle);
     } catch (err) {
@@ -75,7 +179,7 @@ export function Popup() {
     } finally {
       setExtracting(false);
     }
-  }, [pageUrl, pageTitle]);
+  }, [pageUrl, pageTitle, tabId]);
 
   useEffect(() => {
     if (includeContent && !clipData && !extracting) {
@@ -86,6 +190,7 @@ export function Popup() {
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length || !config?.hostUrl || !config?.token) return;
+    resetSaveStatus();
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
@@ -102,6 +207,7 @@ export function Popup() {
   };
 
   const removeAttachment = (name: string) => {
+    resetSaveStatus();
     setAttachments((prev) => prev.filter((a) => a.name !== name));
   };
 
@@ -127,6 +233,7 @@ export function Popup() {
         config.defaultVisibility,
         attachments.length > 0 ? attachments : undefined,
       );
+      await clearPopupDraft();
       setSaveStatus(truncated ? "truncated" : "success");
       memoListRef.current?.refresh();
     } catch (err) {
@@ -197,7 +304,10 @@ export function Popup() {
         <textarea
           ref={textareaRef}
           value={thought}
-          onChange={(e) => setThought(e.target.value)}
+          onChange={(e) => {
+            resetSaveStatus();
+            setThought(e.target.value);
+          }}
           placeholder={t("thoughtPlaceholder")}
           rows={4}
           className="w-full resize-none bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
@@ -249,6 +359,7 @@ export function Popup() {
           {/* Web clip toggle */}
           <button
             onClick={() => {
+              resetSaveStatus();
               const next = !includeContent;
               setIncludeContent(next);
               if (!next) {
@@ -270,7 +381,10 @@ export function Popup() {
           <input
             type="text"
             value={tags}
-            onChange={(e) => setTags(e.target.value)}
+            onChange={(e) => {
+              resetSaveStatus();
+              setTags(e.target.value);
+            }}
             placeholder={t("tagPlaceholder")}
             className="mx-1 min-w-0 flex-1 rounded-md bg-transparent px-2 py-1 text-xs text-foreground outline-none placeholder:text-muted-foreground/50"
           />
@@ -328,6 +442,37 @@ function ConfigMissingBanner() {
       {parts[1]}
     </div>
   );
+}
+
+async function getActivePageInfo(): Promise<PageInfo> {
+  const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (currentTab?.id && !isExtensionPage(currentTab.url)) {
+    return tabToPageInfo(currentTab);
+  }
+
+  try {
+    const normalWindow = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
+    if (normalWindow.id) {
+      const [normalTab] = await chrome.tabs.query({ active: true, windowId: normalWindow.id });
+      if (normalTab?.id) return tabToPageInfo(normalTab);
+    }
+  } catch {
+    // Fall back to the current tab below.
+  }
+
+  return tabToPageInfo(currentTab);
+}
+
+function tabToPageInfo(tab?: chrome.tabs.Tab): PageInfo {
+  return {
+    title: tab?.title || "",
+    url: tab?.url || "",
+    tabId: tab?.id,
+  };
+}
+
+function isExtensionPage(url?: string): boolean {
+  return Boolean(url && url.startsWith(chrome.runtime.getURL("")));
 }
 
 function formatBytes(bytes: number): string {

@@ -17,6 +17,7 @@ export interface ClipData {
 export interface PageInfo {
   title: string;
   url: string;
+  tabId?: number;
 }
 
 export interface PendingClip {
@@ -24,6 +25,21 @@ export interface PendingClip {
   text: string;
   url: string;
   title: string;
+  tabId?: number;
+}
+
+export interface PendingPage extends PageInfo {}
+
+export interface PopupDraft {
+  thought: string;
+  tags: string;
+  includeContent: boolean;
+  selectionText: string;
+  pageTitle: string;
+  pageUrl: string;
+  tabId?: number;
+  attachments: UploadedAttachment[];
+  updatedAt: number;
 }
 
 export interface UploadedAttachment {
