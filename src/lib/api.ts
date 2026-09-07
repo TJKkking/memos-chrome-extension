@@ -88,7 +88,7 @@ export async function listMemos(
 ): Promise<ListMemosResponse> {
   const params = new URLSearchParams({
     pageSize: String(pageSize),
-    orderBy: "pinned desc, display_time desc",
+    orderBy: "pinned desc, create_time desc",
   });
   if (pageToken) params.set("pageToken", pageToken);
 
