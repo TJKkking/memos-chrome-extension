@@ -34,6 +34,7 @@ export interface PopupDraft {
   pageTitle: string;
   pageUrl: string;
   attachments: UploadedAttachment[];
+  clipData?: ClipData | null;
   updatedAt: number;
 }
 
@@ -49,7 +50,7 @@ export interface MemoItem {
   content: string;
   snippet: string;
   pinned: boolean;
-  displayTime: string;
+  displayTime?: string;
   createTime: string;
   tags: string[];
   property?: { title?: string };

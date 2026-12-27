@@ -15,7 +15,6 @@
   "tagPlaceholder": { "message": "#标签" },
   "saving": { "message": "保存中..." },
   "saved": { "message": "已保存" },
-  "savedTruncated": { "message": "已保存(截断)" },
   "retry": { "message": "重试" },
   "save": { "message": "保存" },
 
@@ -24,13 +23,21 @@
   "errNoArticle": { "message": "无法提取正文（页面可能不是文章类型）" },
   "errExtractFailed": { "message": "提取失败" },
   "errUploadFailed": { "message": "上传失败" },
-  "errSaveFailed": { "message": "保存失败" },
+
+  "errAuth": { "message": "请检查个人访问令牌及其权限。" },
+  "errServer": { "message": "Memos 返回 HTTP $STATUS$。重试保存前请先查看最近的笔记。", "placeholders": { "status": { "content": "$1" } } },
+  "errContentLimit": { "message": "笔记占用 $SIZE$ 个 UTF-8 字节，上限为 $LIMIT$ 字节。请精简文字或取消附带网页内容。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errUploadLimit": { "message": "文件大小为 $SIZE$ 字节，上传上限为 $LIMIT$ 字节。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errInvalidResponse": { "message": "Memos 响应异常。重试保存前请先查看最近的笔记。" },
+  "errDraftWrite": { "message": "本地草稿更新失败。请保持窗口打开并复制内容。" },
+  "errDraftCleanup": { "message": "笔记已保存，但未能清除本地草稿。" },
+  "errSaveFailed": { "message": "无法确认是否保存成功。重试前请先查看最近的笔记。" },
 
   "optionsTitle": { "message": "Memos Web Clipper 设置" },
   "memosUrl": { "message": "Memos 地址" },
   "memosUrlHint": { "message": "例如 https://memos.example.com" },
   "accessToken": { "message": "Access Token" },
-  "accessTokenHint": { "message": "在 Memos 设置 > Access Tokens 中创建" },
+  "accessTokenHint": { "message": "在 Memos 设置中创建个人访问令牌（memos_pat_…）。启用 Chrome 同步后，令牌可能同步到其他设备。" },
   "defaultTags": { "message": "默认标签" },
   "defaultTagsHint": { "message": "多个标签用空格分隔" },
   "defaultVisibility": { "message": "默认可见性" },
@@ -45,7 +52,6 @@
   "testConnection": { "message": "测试连接" },
 
   "contextMenuSendSelection": { "message": "发送选中文本到 Memos" },
-  "truncatedSuffix": { "message": "（正文已截断，原文过长）" },
 
   "language": { "message": "语言" },
   "languageAuto": { "message": "自动（跟随浏览器）" },

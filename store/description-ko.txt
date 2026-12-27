@@ -31,7 +31,7 @@ Memos (https://github.com/usememos/memos) 사용자를 위한 가벼운 Chrome �
 
 ⸻ 요구 사항 ⸻
 
-• 실행 중인 Memos 인스턴스 (v0.24+)
+• 실행 중인 Memos 인스턴스 (0.30.0-journal.2 / 26.11.3 / 26.12.0-rc.2)
 • Chrome 102+ (Manifest V3)
 
 ⸻

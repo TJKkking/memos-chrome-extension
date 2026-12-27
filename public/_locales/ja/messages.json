@@ -15,7 +15,6 @@
   "tagPlaceholder": { "message": "#タグ" },
   "saving": { "message": "保存中..." },
   "saved": { "message": "保存済み" },
-  "savedTruncated": { "message": "保存済み（切り詰め）" },
   "retry": { "message": "再試行" },
   "save": { "message": "保存" },
 
@@ -24,13 +23,21 @@
   "errNoArticle": { "message": "記事を抽出できません（記事ページでない可能性があります）" },
   "errExtractFailed": { "message": "抽出に失敗しました" },
   "errUploadFailed": { "message": "アップロードに失敗しました" },
-  "errSaveFailed": { "message": "保存に失敗しました" },
+
+  "errAuth": { "message": "個人アクセストークンと権限を確認してください。" },
+  "errServer": { "message": "Memos から HTTP $STATUS$ が返されました。再保存の前に最近のメモを確認してください。", "placeholders": { "status": { "content": "$1" } } },
+  "errContentLimit": { "message": "本文は UTF-8 で $SIZE$ バイトです。上限は $LIMIT$ バイトです。文章を短くするか記事を除外してください。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errUploadLimit": { "message": "ファイルは $SIZE$ バイトです。アップロード上限は $LIMIT$ バイトです。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errInvalidResponse": { "message": "Memos の応答が不正です。再保存の前に最近のメモを確認してください。" },
+  "errDraftWrite": { "message": "ローカルの下書きを更新できません。画面を閉じずに本文をコピーしてください。" },
+  "errDraftCleanup": { "message": "メモを保存しましたが、ローカルの下書きを削除できませんでした。" },
+  "errSaveFailed": { "message": "保存を確認できません。再試行の前に最近のメモを確認してください。" },
 
   "optionsTitle": { "message": "Memos Web Clipper 設定" },
   "memosUrl": { "message": "Memos URL" },
   "memosUrlHint": { "message": "例: https://memos.example.com" },
   "accessToken": { "message": "アクセストークン" },
-  "accessTokenHint": { "message": "Memos 設定 > Access Tokens で作成" },
+  "accessTokenHint": { "message": "Memos 設定で個人アクセストークン（memos_pat_…）を作成します。Chrome 同期が有効な場合、他の端末にも同期されます。" },
   "defaultTags": { "message": "デフォルトタグ" },
   "defaultTagsHint": { "message": "複数のタグはスペースで区切ります" },
   "defaultVisibility": { "message": "デフォルト公開範囲" },
@@ -45,7 +52,6 @@
   "testConnection": { "message": "接続テスト" },
 
   "contextMenuSendSelection": { "message": "選択テキストをMemosに送信" },
-  "truncatedSuffix": { "message": "（本文が切り詰められました。原文が長すぎます）" },
 
   "language": { "message": "言語" },
   "languageAuto": { "message": "自動（ブラウザに従う）" },

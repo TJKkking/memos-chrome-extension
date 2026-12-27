@@ -1,12 +1,6 @@
 import type { FormatInput } from "./types";
-import { t } from "./i18n";
 
-export interface FormatResult {
-  content: string;
-  truncated: boolean;
-}
-
-export function formatMemoContent(input: FormatInput, maxBytes?: number): FormatResult {
+export function formatMemoContent(input: FormatInput): string {
   const parts: string[] = [];
 
   const tags = input.tags.trim();
@@ -34,39 +28,7 @@ export function formatMemoContent(input: FormatInput, maxBytes?: number): Format
     }
   }
 
-  const full = parts.join("\n\n");
-
-  if (!maxBytes || byteLength(full) <= maxBytes) {
-    return { content: full, truncated: false };
-  }
-
-  return truncateToFit(parts, maxBytes);
-}
-
-function truncateToFit(parts: string[], maxBytes: number): FormatResult {
-  const suffix = `\n\n...\n\n*${t("truncatedSuffix")}*`;
-  const suffixBytes = byteLength(suffix);
-  const budget = maxBytes - suffixBytes;
-
-  if (budget <= 0) {
-    return { content: parts[0]?.slice(0, maxBytes) || "", truncated: true };
-  }
-
-  let result = "";
-  for (const part of parts) {
-    const candidate = result ? result + "\n\n" + part : part;
-    if (byteLength(candidate) > budget) {
-      const remaining = budget - byteLength(result ? result + "\n\n" : "");
-      if (remaining > 100) {
-        const truncatedPart = truncateStringToBytes(part, remaining);
-        result = result ? result + "\n\n" + truncatedPart : truncatedPart;
-      }
-      break;
-    }
-    result = candidate;
-  }
-
-  return { content: result + suffix, truncated: true };
+  return parts.join("\n\n");
 }
 
 function quoteBlock(text: string): string {
@@ -74,16 +36,4 @@ function quoteBlock(text: string): string {
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
-}
-
-function byteLength(str: string): number {
-  return new Blob([str]).size;
-}
-
-function truncateStringToBytes(str: string, maxBytes: number): string {
-  const encoder = new TextEncoder();
-  const encoded = encoder.encode(str);
-  if (encoded.length <= maxBytes) return str;
-  const truncated = encoded.slice(0, maxBytes);
-  return new TextDecoder().decode(truncated).replace(/\uFFFD$/, "");
 }

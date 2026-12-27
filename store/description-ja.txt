@@ -31,7 +31,7 @@ Memos (https://github.com/usememos/memos) ユーザー向けの軽量なChrome�
 
 ⸻ 必要条件 ⸻
 
-• 稼働中のMemosインスタンス（v0.24+）
+• 稼働中のMemosインスタンス（0.30.0-journal.2 / 26.11.3 / 26.12.0-rc.2）
 • Chrome 102+（Manifest V3）
 
 ⸻

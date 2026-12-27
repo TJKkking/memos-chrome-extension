@@ -15,7 +15,6 @@
   "tagPlaceholder": { "message": "#태그" },
   "saving": { "message": "저장 중..." },
   "saved": { "message": "저장됨" },
-  "savedTruncated": { "message": "저장됨 (잘림)" },
   "retry": { "message": "재시도" },
   "save": { "message": "저장" },
 
@@ -24,13 +23,21 @@
   "errNoArticle": { "message": "기사를 추출할 수 없습니다 (기사 페이지가 아닐 수 있습니다)" },
   "errExtractFailed": { "message": "추출 실패" },
   "errUploadFailed": { "message": "업로드 실패" },
-  "errSaveFailed": { "message": "저장 실패" },
+
+  "errAuth": { "message": "개인 액세스 토큰과 권한을 확인하세요." },
+  "errServer": { "message": "Memos 응답이 HTTP $STATUS$입니다. 저장을 재시도하기 전에 최근 메모를 확인하세요.", "placeholders": { "status": { "content": "$1" } } },
+  "errContentLimit": { "message": "메모 크기는 UTF-8 기준 $SIZE$바이트이며 한도는 $LIMIT$바이트입니다. 글을 줄이거나 웹 콘텐츠를 제외하세요.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errUploadLimit": { "message": "파일 크기는 $SIZE$바이트이며 업로드 한도는 $LIMIT$바이트입니다.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errInvalidResponse": { "message": "Memos 응답이 올바르지 않습니다. 다시 저장하기 전에 최근 메모를 확인하세요." },
+  "errDraftWrite": { "message": "로컬 임시 저장본을 업데이트할 수 없습니다. 창을 닫지 말고 내용을 복사하세요." },
+  "errDraftCleanup": { "message": "메모가 저장되었지만 로컬 임시 저장본을 삭제할 수 없습니다." },
+  "errSaveFailed": { "message": "저장을 확인할 수 없습니다. 다시 시도하기 전에 최근 메모를 확인하세요." },
 
   "optionsTitle": { "message": "Memos Web Clipper 설정" },
   "memosUrl": { "message": "Memos URL" },
   "memosUrlHint": { "message": "예: https://memos.example.com" },
   "accessToken": { "message": "액세스 토큰" },
-  "accessTokenHint": { "message": "Memos 설정 > Access Tokens에서 생성" },
+  "accessTokenHint": { "message": "Memos 설정에서 개인 액세스 토큰(memos_pat_…)을 생성하세요. Chrome 동기화를 사용하면 다른 기기에도 동기화될 수 있습니다." },
   "defaultTags": { "message": "기본 태그" },
   "defaultTagsHint": { "message": "여러 태그는 공백으로 구분" },
   "defaultVisibility": { "message": "기본 공개 범위" },
@@ -45,7 +52,6 @@
   "testConnection": { "message": "연결 테스트" },
 
   "contextMenuSendSelection": { "message": "선택한 텍스트를 Memos로 보내기" },
-  "truncatedSuffix": { "message": "(본문이 잘렸습니다. 원문이 너무 깁니다)" },
 
   "language": { "message": "언어" },
   "languageAuto": { "message": "자동 (브라우저 따름)" },

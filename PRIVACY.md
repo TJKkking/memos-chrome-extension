@@ -1,61 +1,42 @@
 # Privacy Policy — Memos Web Clipper
 
-**Last updated:** 2026-03-28
+**Last updated** 2026-12-27
 
-## Overview
+Memos Web Clipper saves your notes and selected web content to the Memos instance you configure. The extension includes no analytics or tracking service.
 
-Memos Web Clipper is an open-source Chrome extension that helps users save thoughts and clip web content to their **self-hosted** Memos instance. This extension does not collect, store, or transmit any personal data to third parties.
+## Browser storage
 
-## Data Collection
+- Chrome extension sync storage holds your server URL, personal access token (PAT), default tags, visibility and language. If Chrome Sync is enabled, Chrome may sync this configuration, including the PAT, to other devices. Use a separate, revocable token and choose a trusted HTTPS server.
+- Local extension storage holds your draft, including your text, tags, source title and URL, selected text, extracted Markdown when enabled, uploaded attachment references and edit time. It stays in this browser across restarts. Saving successfully or clearing the editor normally removes the draft. A failed save leaves the draft available for editing.
+- Session storage temporarily holds a selection, its page title and URL until the popup loads it.
 
-**This extension does not collect any personal data.**
+## Network requests
 
-All data processed by the extension is sent exclusively to the Memos server URL configured by the user. No analytics, telemetry, or tracking of any kind is included.
+The extension sends the PAT in an Authorization header to your configured server. API requests omit cookies and reject redirects. The following routes are relative to the detected API prefix, `/api` or `/api/v1`.
 
-## Data Storage
+| Request | Purpose |
+|---|---|
+| `GET auth/me` | Verify the token and identify the user and API version |
+| `GET users/{user}/usage` | Check the current user's memo and upload limits on the new API |
+| `GET instance/settings/MEMO_RELATED` | Check the memo limit on the legacy API |
+| `GET memos` | Show recent memos and load more pages |
+| `POST memos` | Save Markdown, visibility and attachment references |
+| `POST attachments` | Upload the filename, type and file contents as soon as you select a file |
+| `PATCH memos/{id}` | Pin or unpin a memo |
+| `DELETE memos/{id}` | Delete a memo after confirmation |
 
-The extension stores the following configuration locally in your browser via `chrome.storage.sync`:
-
-- **Memos server URL** — the address of your self-hosted Memos instance
-- **Access Token** — your personal access token for authenticating with your Memos server
-- **Default tags** — your preferred default tags for clipped content
-- **Visibility preference** — your preferred memo visibility setting
-- **Language preference** — your chosen UI language
-
-This data is synced across your Chrome browsers if you are signed in to Chrome sync. It is never sent to any server other than your own configured Memos instance.
+Removing a file from the draft or abandoning the draft does not delete a previous upload from the server. Memos handles access, retention and deletion according to your instance settings. Images embedded in displayed memos can contact their original hosts. Opening a link visits its destination.
 
 ## Permissions
 
-The extension requests the following permissions:
-
 | Permission | Purpose |
 |---|---|
-| `activeTab` | Read the current page content when you choose to clip it |
-| `storage` | Save your configuration (server URL, token, preferences) |
-| `scripting` | Execute content extraction scripts on the active tab when clipping |
-| `contextMenus` | Add a right-click menu option to send selected text to Memos |
-| `host_permissions` (all URLs) | Communicate with your self-hosted Memos instance, which can be at any URL |
+| `activeTab` | Read the active page title and URL and capture content on request |
+| `storage` | Store configuration, drafts and pending selections |
+| `scripting` | Extract an article or the selected text from the active tab |
+| `contextMenus` | Offer a right-click action for selected text |
+| HTTP and HTTPS host permissions | Reach user-configured Memos instances |
 
-## Network Requests
+## Source and contact
 
-The extension only makes network requests to the Memos server URL you configure. These requests include:
-
-- Creating memos (`POST /api/v1/memos`)
-- Uploading attachments (`POST /api/v1/attachments`)
-- Testing the connection (`GET /api/v1/memos`)
-- Fetching content length limits (`GET /api/v1/instances/settings`)
-
-No data is ever sent to any other server.
-
-## Third-Party Services
-
-This extension does not use any third-party services, analytics, or tracking tools.
-
-## Open Source
-
-The complete source code is available at:
-https://github.com/TJKkking/memos-chrome-extension
-
-## Contact
-
-If you have questions about this privacy policy, please open an issue on the GitHub repository.
+Report issues through the [project repository](https://github.com/TJKkking/memos-chrome-extension). Never include your token or private notes in an issue.

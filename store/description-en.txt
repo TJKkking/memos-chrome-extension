@@ -31,7 +31,7 @@ Supports English, Simplified Chinese, Japanese, and Korean. Follows browser lang
 
 ⸻ Requirements ⸻
 
-• A running Memos instance (v0.24+)
+• A running Memos instance (0.30.0-journal.2 / 26.11.3 / 26.12.0-rc.2)
 • Chrome 102+ (Manifest V3)
 
 ⸻

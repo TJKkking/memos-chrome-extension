@@ -31,7 +31,7 @@ Memos Web Clipper — 将想法和网页内容保存到你自托管的 Memos 实
 
 ⸻ 前置要求 ⸻
 
-• 一个运行中的 Memos 实例（v0.24+）
+• 一个运行中的 Memos 实例（0.30.0-journal.2 / 26.11.3 / 26.12.0-rc.2）
 • Chrome 102+（Manifest V3）
 
 ⸻

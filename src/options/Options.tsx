@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadConfig, saveConfig } from "@/lib/storage";
-import { testConnection } from "@/lib/api";
+import { ApiError, createClient, normalizeToken } from "@/lib/api";
 import { t, useI18n, setLocale } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
@@ -16,6 +16,7 @@ export function Options() {
   );
   const [locale, setLocaleState] = useState<Locale>("auto");
   const [saved, setSaved] = useState(false);
+  const [testDetail, setTestDetail] = useState("");
   const [testStatus, setTestStatus] = useState<TestStatus>("idle");
 
   useEffect(() => {
@@ -35,8 +36,8 @@ export function Options() {
 
   const handleSave = async () => {
     await saveConfig({
-      hostUrl: hostUrl.replace(/\/+$/, ""),
-      token,
+      hostUrl: hostUrl.trim().replace(/\/+$/, ""),
+      token: normalizeToken(token),
       defaultTags,
       defaultVisibility,
       locale,
@@ -48,13 +49,15 @@ export function Options() {
   const handleTest = async () => {
     if (!hostUrl || !token) return;
     setTestStatus("testing");
+    setTestDetail("");
     try {
-      const ok = await testConnection(hostUrl.replace(/\/+$/, ""), token);
-      setTestStatus(ok ? "success" : "error");
-    } catch {
+      const { prefix } = await createClient(hostUrl, token).connect();
+      setTestDetail(prefix);
+      setTestStatus("success");
+    } catch (err) {
+      setTestDetail(err instanceof ApiError ? t(err.key, ...err.values) : t("testFailed"));
       setTestStatus("error");
     }
-    setTimeout(() => setTestStatus("idle"), 3000);
   };
 
   return (
@@ -66,7 +69,12 @@ export function Options() {
           <input
             type="url"
             value={hostUrl}
-            onChange={(e) => setHostUrl(e.target.value)}
+            disabled={testStatus === "testing"}
+            onChange={(e) => {
+              setTestStatus("idle");
+              setTestDetail("");
+              setHostUrl(e.target.value);
+            }}
             placeholder="https://memos.example.com"
             className="field-input"
           />
@@ -76,7 +84,12 @@ export function Options() {
           <input
             type="password"
             value={token}
-            onChange={(e) => setToken(e.target.value)}
+            disabled={testStatus === "testing"}
+            onChange={(e) => {
+              setTestStatus("idle");
+              setTestDetail("");
+              setToken(e.target.value);
+            }}
             placeholder="memos_pat_..."
             className="field-input"
           />
@@ -147,6 +160,7 @@ export function Options() {
                   : t("testConnection")}
           </button>
         </div>
+        {testDetail && <p role="status" className="text-xs text-muted-foreground">{testDetail}</p>}
       </div>
     </div>
   );

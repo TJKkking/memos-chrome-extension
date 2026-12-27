@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { clearPopupDraft, loadConfig, loadPopupDraft, savePopupDraft } from "@/lib/storage";
-import { createMemo, getContentLengthLimit, uploadAttachment } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DraftWriteError, clearPopupDraft, loadConfig, loadPopupDraft, savePopupDraft, submitPopupDraft } from "@/lib/storage";
+import { ApiError, createClient } from "@/lib/api";
 import { formatMemoContent } from "@/lib/formatter";
 import { clipActiveTab, ClipError } from "@/lib/clipper";
 import { t, useI18n } from "@/lib/i18n";
 import { MemoList, type MemoListHandle } from "./MemoList";
 import type { ClipData, ExtensionConfig, PendingClip, UploadedAttachment } from "@/lib/types";
 
-type SaveStatus = "idle" | "saving" | "success" | "error" | "truncated";
+type SaveStatus = "idle" | "saving" | "success" | "error";
 
 export function Popup() {
   useI18n();
@@ -18,6 +18,10 @@ export function Popup() {
   const [extractError, setExtractError] = useState("");
   const [tags, setTags] = useState("");
   const [config, setConfig] = useState<ExtensionConfig | null>(null);
+  const api = useMemo(
+    () => config?.hostUrl && config.token ? createClient(config.hostUrl, config.token) : null,
+    [config],
+  );
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState("");
   const [pageTitle, setPageTitle] = useState("");
@@ -28,7 +32,6 @@ export function Popup() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const memoListRef = useRef<MemoListHandle>(null);
-  const draftReadyRef = useRef(false);
 
   const resetSaveStatus = useCallback(() => {
     setSaveStatus((status) => {
@@ -41,6 +44,8 @@ export function Popup() {
   const applyPendingClip = useCallback((clip?: PendingClip | null) => {
     if (clip?.type !== "selection" || !clip.text) return;
     resetSaveStatus();
+    setClipData(null);
+    setIncludeContent(false);
     setSelectionText(clip.text);
     setPageUrl(clip.url || "");
     setPageTitle(clip.title || "");
@@ -63,6 +68,7 @@ export function Popup() {
       setThought(draft?.thought ?? "");
       setTags(draft?.tags ?? cfg.defaultTags);
       setIncludeContent(draft?.includeContent ?? false);
+      setClipData(draft?.clipData ?? null);
       setSelectionText(draft?.selectionText ?? "");
       setPageTitle(draft?.pageTitle || activePage[0]?.title || "");
       setPageUrl(draft?.pageUrl || activePage[0]?.url || "");
@@ -70,8 +76,6 @@ export function Popup() {
 
       applyPendingClip(session.pendingClip as PendingClip | undefined);
       await chrome.storage.session.remove("pendingClip");
-
-      draftReadyRef.current = true;
       setTimeout(() => textareaRef.current?.focus(), 50);
     }
 
@@ -82,47 +86,30 @@ export function Popup() {
     };
   }, [applyPendingClip]);
 
-  useEffect(() => {
-    if (!draftReadyRef.current) return;
-    if (saveStatus === "saving" || saveStatus === "success" || saveStatus === "truncated") return;
+  const draft = useMemo(
+    () => ({ thought, tags, includeContent, clipData, selectionText, pageTitle, pageUrl, attachments }),
+    [thought, tags, includeContent, clipData, selectionText, pageTitle, pageUrl, attachments],
+  );
 
-    const defaultTags = config?.defaultTags ?? "";
+  useEffect(() => {
+    if (!config) return;
+    if (saveStatus === "saving" || saveStatus === "success") return;
+
+    const defaultTags = config.defaultTags;
     const hasDraft =
-      Boolean(thought.trim()) ||
-      Boolean(selectionText.trim()) ||
-      includeContent ||
-      attachments.length > 0 ||
-      tags !== defaultTags;
+      Boolean(draft.thought.trim()) ||
+      Boolean(draft.selectionText.trim()) ||
+      draft.includeContent ||
+      draft.attachments.length > 0 ||
+      draft.tags !== defaultTags;
 
     const timer = window.setTimeout(() => {
-      const task = hasDraft
-        ? savePopupDraft({
-            thought,
-            tags,
-            includeContent,
-            selectionText,
-            pageTitle,
-            pageUrl,
-            attachments,
-          })
-        : clearPopupDraft();
-      task.catch(() => {
-        // Draft persistence is best-effort and should not block memo creation.
-      });
+      const task = hasDraft ? savePopupDraft(draft) : clearPopupDraft();
+      task.catch(() => setSaveError(t("errDraftWrite")));
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [
-    attachments,
-    config?.defaultTags,
-    includeContent,
-    pageTitle,
-    pageUrl,
-    saveStatus,
-    selectionText,
-    tags,
-    thought,
-  ]);
+  }, [draft, config, saveStatus]);
 
   const extractContent = useCallback(async () => {
     setExtracting(true);
@@ -130,8 +117,8 @@ export function Popup() {
     try {
       const result = await clipActiveTab();
       setClipData(result.data);
-      if (!pageUrl) setPageUrl(result.pageUrl);
-      if (!pageTitle) setPageTitle(result.pageTitle);
+      setPageUrl(result.pageUrl);
+      setPageTitle(result.pageTitle);
     } catch (err) {
       const msg =
         err instanceof ClipError
@@ -144,26 +131,26 @@ export function Popup() {
     } finally {
       setExtracting(false);
     }
-  }, [pageUrl, pageTitle]);
+  }, []);
 
   useEffect(() => {
-    if (includeContent && !clipData && !extracting) {
+    if (includeContent && !clipData && !extracting && !extractError) {
       extractContent();
     }
-  }, [includeContent, clipData, extracting, extractContent]);
+  }, [includeContent, clipData, extracting, extractError, extractContent]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files?.length || !config?.hostUrl || !config?.token) return;
+    if (!files?.length || !api) return;
     resetSaveStatus();
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
-        const attachment = await uploadAttachment(config.hostUrl, config.token, file);
+        const attachment = await api.uploadAttachment(file);
         setAttachments((prev) => [...prev, attachment]);
       }
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t("errUploadFailed"));
+      setSaveError(err instanceof ApiError ? t(err.key, ...err.values) : t("errUploadFailed"));
       setSaveStatus("error");
     } finally {
       setUploading(false);
@@ -177,33 +164,25 @@ export function Popup() {
   };
 
   const canSave =
-    config?.hostUrl &&
-    config?.token &&
+    api && !uploading && !extracting && (!includeContent || clipData) &&
     (thought.trim() || selectionText.trim() || (includeContent && clipData) || attachments.length > 0);
 
   const handleSave = async () => {
-    if (!config?.hostUrl || !config?.token) return;
+    if (!config || !api || !canSave || saveStatus === "saving" || saveStatus === "success") return;
     setSaveStatus("saving");
     setSaveError("");
     try {
-      const limit = await getContentLengthLimit(config.hostUrl, config.token);
-      const { content, truncated } = formatMemoContent(
-        { thought, tags, includeContent, clipData, selectionText, pageTitle, pageUrl },
-        limit,
+      const cleared = await submitPopupDraft(draft, () =>
+        api.createMemo(formatMemoContent(draft), config.defaultVisibility, attachments.length ? attachments : undefined),
       );
-      await createMemo(
-        config.hostUrl,
-        config.token,
-        content,
-        config.defaultVisibility,
-        attachments.length > 0 ? attachments : undefined,
-      );
-      await clearPopupDraft();
-      setSaveStatus(truncated ? "truncated" : "success");
+      setSaveStatus("success");
+      if (!cleared) setSaveError(t("errDraftCleanup"));
       memoListRef.current?.refresh();
     } catch (err) {
       setSaveStatus("error");
-      setSaveError(err instanceof Error ? err.message : t("errSaveFailed"));
+      setSaveError(err instanceof ApiError
+        ? t(err.key, ...err.values)
+        : err instanceof DraftWriteError ? t("errDraftWrite") : t("errSaveFailed"));
     }
   };
 
@@ -229,14 +208,20 @@ export function Popup() {
       )}
 
       {/* Editor card */}
-      <div className="flex flex-col rounded-lg border border-border bg-card">
+      <fieldset disabled={saveStatus === "saving"} className="flex min-w-0 flex-col rounded-lg border border-border bg-card">
         {/* Selection text preview */}
         {selectionText && (
           <div className="mx-3 mt-3 rounded-md bg-secondary px-3 py-2">
             <div className="mb-1 text-xs text-muted-foreground">{t("selectedText")}</div>
-            <div className="max-h-24 overflow-y-auto text-xs text-secondary-foreground leading-relaxed whitespace-pre-wrap">
-              {selectionText}
-            </div>
+            <textarea
+              aria-label={t("selectedText")}
+              className="max-h-24 w-full overflow-y-auto text-xs text-secondary-foreground leading-relaxed"
+              value={selectionText}
+              onChange={(event) => {
+                resetSaveStatus();
+                setSelectionText(event.target.value);
+              }}
+            />
             {pageTitle && (
               <div className="mt-1.5 truncate text-xs text-muted-foreground">
                 — {pageTitle}
@@ -323,6 +308,7 @@ export function Popup() {
 
           {/* Web clip toggle */}
           <button
+            disabled={extracting || Boolean(selectionText.trim())}
             onClick={() => {
               resetSaveStatus();
               const next = !includeContent;
@@ -357,9 +343,9 @@ export function Popup() {
           {/* Save */}
           <button
             onClick={handleSave}
-            disabled={!canSave || saveStatus === "saving"}
+            disabled={!canSave || saveStatus === "saving" || saveStatus === "success"}
             className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
-              saveStatus === "success" || saveStatus === "truncated"
+              saveStatus === "success"
                 ? "bg-green-600 text-white"
                 : saveStatus === "error"
                   ? "bg-destructive text-white hover:bg-destructive/90"
@@ -370,25 +356,23 @@ export function Popup() {
               ? t("saving")
               : saveStatus === "success"
                 ? t("saved")
-                : saveStatus === "truncated"
-                  ? t("savedTruncated")
-                  : saveStatus === "error"
-                    ? t("retry")
-                    : t("save")}
+                : saveStatus === "error"
+                  ? t("retry")
+                  : t("save")}
           </button>
         </div>
-      </div>
+      </fieldset>
 
       {/* Error detail */}
-      {saveStatus === "error" && saveError && (
+      {saveError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600 break-all">
           {saveError}
         </div>
       )}
 
       {/* Memo list */}
-      {config?.hostUrl && config?.token && (
-        <MemoList ref={memoListRef} config={config} />
+      {config && api && (
+        <MemoList ref={memoListRef} api={api} hostUrl={config.hostUrl} />
       )}
     </div>
   );

@@ -38,3 +38,20 @@ export async function savePopupDraft(draft: Omit<PopupDraft, "updatedAt">): Prom
 export async function clearPopupDraft(): Promise<void> {
   await chrome.storage.local.remove(POPUP_DRAFT_KEY);
 }
+
+export class DraftWriteError extends Error {}
+
+// Persist the exact article and attachment references before starting a write.
+// A local cleanup failure must never turn a confirmed save into a retry prompt.
+export async function submitPopupDraft(
+  draft: Omit<PopupDraft, "updatedAt">,
+  submit: () => Promise<unknown>,
+): Promise<boolean> {
+  try {
+    await savePopupDraft(draft);
+  } catch {
+    throw new DraftWriteError();
+  }
+  await submit();
+  return clearPopupDraft().then(() => true, () => false);
+}

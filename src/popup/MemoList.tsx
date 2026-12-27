@@ -7,9 +7,9 @@ import {
   forwardRef,
   useMemo,
 } from "react";
-import { listMemos, deleteMemo, updateMemoPinned } from "@/lib/api";
+import { ApiError, type MemosClient } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import type { ExtensionConfig, MemoItem } from "@/lib/types";
+import type { MemoItem } from "@/lib/types";
 
 const PAGE_SIZE = 10;
 
@@ -18,11 +18,12 @@ export interface MemoListHandle {
 }
 
 interface MemoListProps {
-  config: ExtensionConfig;
+  api: MemosClient;
+  hostUrl: string;
 }
 
 export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
-  function MemoList({ config }, ref) {
+  function MemoList({ api, hostUrl }, ref) {
     const [memos, setMemos] = useState<MemoItem[]>([]);
     const [nextPageToken, setNextPageToken] = useState("");
     const [loading, setLoading] = useState(false);
@@ -38,7 +39,7 @@ export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
         setLoading(true);
         setError("");
         try {
-          const res = await listMemos(config.hostUrl, config.token, PAGE_SIZE, pageToken);
+          const res = await api.listMemos(PAGE_SIZE, pageToken);
           if (pageToken) {
             setMemos((prev) => [...prev, ...res.memos]);
           } else {
@@ -46,14 +47,14 @@ export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
           }
           setNextPageToken(res.nextPageToken);
         } catch (err) {
-          setError(err instanceof Error ? err.message : t("loadMoreFailed"));
+          setError(err instanceof ApiError ? t(err.key, ...err.values) : t("loadMoreFailed"));
         } finally {
           setLoading(false);
           setInitialLoading(false);
           loadingRef.current = false;
         }
       },
-      [config.hostUrl, config.token],
+      [api],
     );
 
     const refresh = useCallback(() => {
@@ -78,36 +79,34 @@ export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
     const handleDelete = useCallback(
       async (memo: MemoItem) => {
         try {
-          await deleteMemo(config.hostUrl, config.token, memo.name);
+          await api.deleteMemo(memo.name);
           setMemos((prev) => prev.filter((m) => m.name !== memo.name));
         } catch {
           setError(t("errDeleteFailed"));
         }
       },
-      [config.hostUrl, config.token],
+      [api],
     );
 
     const handleTogglePin = useCallback(
       async (memo: MemoItem) => {
         try {
-          await updateMemoPinned(config.hostUrl, config.token, memo.name, !memo.pinned);
+          await api.updateMemoPinned(memo.name, !memo.pinned);
           refresh();
         } catch {
           setError(t("errPinFailed"));
         }
       },
-      [config.hostUrl, config.token, refresh],
+      [api, refresh],
     );
 
     const openMemo = useCallback(
       (memo: MemoItem) => {
-        const url = `${config.hostUrl.replace(/\/+$/, "")}/${memo.name}`;
+        const url = `${hostUrl.replace(/\/+$/, "")}/${memo.name}`;
         chrome.tabs.create({ url });
       },
-      [config.hostUrl],
+      [hostUrl],
     );
-
-    if (!config.hostUrl || !config.token) return null;
 
     return (
       <div className="flex flex-col gap-1.5">
@@ -138,7 +137,7 @@ export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
               onClick={() => fetchMemos()}
               className="py-6 text-center text-xs text-destructive hover:underline"
             >
-              {t("loadMoreFailed")}
+              {error}
             </button>
           )}
 
@@ -163,7 +162,7 @@ export const MemoList = forwardRef<MemoListHandle, MemoListProps>(
               onClick={() => fetchMemos(nextPageToken)}
               className="py-2 text-center text-xs text-destructive hover:underline"
             >
-              {t("loadMoreFailed")}
+              {error}
             </button>
           )}
         </div>

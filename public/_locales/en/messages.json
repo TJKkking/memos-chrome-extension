@@ -15,7 +15,6 @@
   "tagPlaceholder": { "message": "#tags" },
   "saving": { "message": "Saving..." },
   "saved": { "message": "Saved" },
-  "savedTruncated": { "message": "Saved (truncated)" },
   "retry": { "message": "Retry" },
   "save": { "message": "Save" },
 
@@ -24,13 +23,21 @@
   "errNoArticle": { "message": "Cannot extract article content (page may not be an article)" },
   "errExtractFailed": { "message": "Extraction failed" },
   "errUploadFailed": { "message": "Upload failed" },
-  "errSaveFailed": { "message": "Save failed" },
+
+  "errAuth": { "message": "Check your personal access token and permissions." },
+  "errServer": { "message": "Memos returned HTTP $STATUS$. Check recent memos before retrying a save.", "placeholders": { "status": { "content": "$1" } } },
+  "errContentLimit": { "message": "Memo is $SIZE$ UTF-8 bytes. Limit is $LIMIT$ bytes. Shorten the text or deselect the article.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errUploadLimit": { "message": "File is $SIZE$ bytes. Upload limit is $LIMIT$ bytes.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
+  "errInvalidResponse": { "message": "Unexpected Memos response. Check recent memos before retrying a save." },
+  "errDraftWrite": { "message": "Could not update the local draft. Keep this window open and copy your text." },
+  "errDraftCleanup": { "message": "Memo saved. The local draft could not be removed." },
+  "errSaveFailed": { "message": "Could not confirm the save. Check recent memos before trying again." },
 
   "optionsTitle": { "message": "Memos Web Clipper Settings" },
   "memosUrl": { "message": "Memos URL" },
   "memosUrlHint": { "message": "e.g. https://memos.example.com" },
   "accessToken": { "message": "Access Token" },
-  "accessTokenHint": { "message": "Create one in Memos Settings > Access Tokens" },
+  "accessTokenHint": { "message": "Create a personal access token (memos_pat_…) in Memos settings. Chrome Sync can sync it across devices." },
   "defaultTags": { "message": "Default Tags" },
   "defaultTagsHint": { "message": "Separate multiple tags with spaces" },
   "defaultVisibility": { "message": "Default Visibility" },
@@ -45,7 +52,6 @@
   "testConnection": { "message": "Test Connection" },
 
   "contextMenuSendSelection": { "message": "Send selected text to Memos" },
-  "truncatedSuffix": { "message": "(Content truncated, original too long)" },
 
   "language": { "message": "Language" },
   "languageAuto": { "message": "Auto (follow browser)" },

@@ -1,6 +1,6 @@
 {
   "name": "memos-web-clipper",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Chrome extension to clip web pages and capture thoughts to Memos",
   "license": "MIT",
   "repository": {
@@ -12,6 +12,7 @@
     "dev": "vite build --watch",
     "build": "vite build",
     "lint": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "package": "vite build && cd dist && zip -r ../memos-web-clipper.zip . -x '*.DS_Store'"
   },
   "dependencies": {
