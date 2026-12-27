@@ -29,6 +29,7 @@
   "errContentLimit": { "message": "Memo is $SIZE$ UTF-8 bytes. Limit is $LIMIT$ bytes. Shorten the text or deselect the article.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errUploadLimit": { "message": "File is $SIZE$ bytes. Upload limit is $LIMIT$ bytes.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errInvalidResponse": { "message": "Unexpected Memos response. Check recent memos before retrying a save." },
+  "errDraftRead": { "message": "Could not restore the clipper. Reopen the popup to try again." },
   "errDraftWrite": { "message": "Could not update the local draft. Keep this window open and copy your text." },
   "errDraftCleanup": { "message": "Memo saved. The local draft could not be removed." },
   "errSaveFailed": { "message": "Could not confirm the save. Check recent memos before trying again." },

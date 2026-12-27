@@ -29,6 +29,7 @@
   "errContentLimit": { "message": "笔记占用 $SIZE$ 个 UTF-8 字节，上限为 $LIMIT$ 字节。请精简文字或取消附带网页内容。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errUploadLimit": { "message": "文件大小为 $SIZE$ 字节，上传上限为 $LIMIT$ 字节。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errInvalidResponse": { "message": "Memos 响应异常。重试保存前请先查看最近的笔记。" },
+  "errDraftRead": { "message": "剪藏窗口初始化失败，请重新打开窗口。" },
   "errDraftWrite": { "message": "本地草稿更新失败。请保持窗口打开并复制内容。" },
   "errDraftCleanup": { "message": "笔记已保存，但未能清除本地草稿。" },
   "errSaveFailed": { "message": "无法确认是否保存成功。重试前请先查看最近的笔记。" },

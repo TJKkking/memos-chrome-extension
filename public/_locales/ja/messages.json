@@ -29,6 +29,7 @@
   "errContentLimit": { "message": "本文は UTF-8 で $SIZE$ バイトです。上限は $LIMIT$ バイトです。文章を短くするか記事を除外してください。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errUploadLimit": { "message": "ファイルは $SIZE$ バイトです。アップロード上限は $LIMIT$ バイトです。", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errInvalidResponse": { "message": "Memos の応答が不正です。再保存の前に最近のメモを確認してください。" },
+  "errDraftRead": { "message": "クリッパーの初期化に失敗しました。ポップアップを開き直してください。" },
   "errDraftWrite": { "message": "ローカルの下書きを更新できません。画面を閉じずに本文をコピーしてください。" },
   "errDraftCleanup": { "message": "メモを保存しましたが、ローカルの下書きを削除できませんでした。" },
   "errSaveFailed": { "message": "保存を確認できません。再試行の前に最近のメモを確認してください。" },

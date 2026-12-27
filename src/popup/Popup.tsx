@@ -79,7 +79,9 @@ export function Popup() {
       setTimeout(() => textareaRef.current?.focus(), 50);
     }
 
-    initialize();
+    initialize().catch(() => {
+      if (!cancelled) setSaveError(t("errDraftRead"));
+    });
 
     return () => {
       cancelled = true;
@@ -208,7 +210,7 @@ export function Popup() {
       )}
 
       {/* Editor card */}
-      <fieldset disabled={saveStatus === "saving"} className="flex min-w-0 flex-col rounded-lg border border-border bg-card">
+      <fieldset disabled={!config || saveStatus === "saving"} className="flex min-w-0 flex-col rounded-lg border border-border bg-card">
         {/* Selection text preview */}
         {selectionText && (
           <div className="mx-3 mt-3 rounded-md bg-secondary px-3 py-2">

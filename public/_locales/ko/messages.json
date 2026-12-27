@@ -29,6 +29,7 @@
   "errContentLimit": { "message": "메모 크기는 UTF-8 기준 $SIZE$바이트이며 한도는 $LIMIT$바이트입니다. 글을 줄이거나 웹 콘텐츠를 제외하세요.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errUploadLimit": { "message": "파일 크기는 $SIZE$바이트이며 업로드 한도는 $LIMIT$바이트입니다.", "placeholders": { "size": { "content": "$1" }, "limit": { "content": "$2" } } },
   "errInvalidResponse": { "message": "Memos 응답이 올바르지 않습니다. 다시 저장하기 전에 최근 메모를 확인하세요." },
+  "errDraftRead": { "message": "클리퍼를 초기화하지 못했습니다. 팝업을 다시 열어 주세요." },
   "errDraftWrite": { "message": "로컬 임시 저장본을 업데이트할 수 없습니다. 창을 닫지 말고 내용을 복사하세요." },
   "errDraftCleanup": { "message": "메모가 저장되었지만 로컬 임시 저장본을 삭제할 수 없습니다." },
   "errSaveFailed": { "message": "저장을 확인할 수 없습니다. 다시 시도하기 전에 최근 메모를 확인하세요." },
